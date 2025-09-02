@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zenith Neobank</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0a0a;
+        }
+        .sidebar-icon {
+            stroke-width: 1.5;
+        }
+        .page {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .page.active {
+            display: block;
+        }
+        .modal-backdrop {
+            background-color: rgba(0,0,0,0.7);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.8s ease-out;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body class="text-gray-200">
+
+    <div class="flex h-screen">
+        <!-- Sidebar Navigation -->
+        <aside class="w-20 md:w-64 bg-black border-r border-gray-800 flex flex-col">
+            <div class="flex items-center justify-center h-20 border-b border-gray-800">
+                <i data-lucide="zap" class="h-8 w-8 text-blue-400"></i>
+                <h1 class="text-xl font-bold ml-2 hidden md:block text-white">Zenith</h1>
+            </div>
+            <nav class="flex-1 p-4 space-y-2">
+                <a href="#" data-page="dashboard" class="nav-link flex items-center p-3 rounded-lg bg-gray-800 text-white"><i data-lucide="layout-dashboard" class="h-6 w-6 sidebar-icon"></i><span class="ml-4 hidden md:block">Dashboard</span></a>
+                <a href="#" data-page="analytics" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-800 text-gray-400"><i data-lucide="pie-chart" class="h-6 w-6 sidebar-icon"></i><span class="ml-4 hidden md:block">Analytics</span></a>
+                <a href="#" data-page="savings" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-800 text-gray-400"><i data-lucide="piggy-bank" class="h-6 w-6 sidebar-icon"></i><span class="ml-4 hidden md:block">Savings Goals</span></a>
+                <a href="#" data-page="crypto" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-800 text-gray-400"><i data-lucide="bitcoin" class="h-6 w-6 sidebar-icon"></i><span class="ml-4 hidden md:block">Crypto</span></a>
+                <a href="#" data-page="budgeting" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-800 text-gray-400"><i data-lucide="target" class="h-6 w-6 sidebar-icon"></i><span class="ml-4 hidden md:block">Budgeting</span></a>
+                <a href="#" data-page="rewards" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-800 text-gray-400"><i data-lucide="gift" class="h-6 w-6 sidebar-icon"></i><span class="ml-4 hidden md:block">Rewards</span></a>
+                <a href="#" data-page="ai-score" class="nav-link flex items-center p-3 rounded-lg hover:bg-gray-800 text-gray-400"><i data-lucide="shield-check" class="h-6 w-6 sidebar-icon"></i><span class="ml-4 hidden md:block">AI Credit Score</span></a>
+            </nav>
+            <div class="p-4 border-t border-gray-800">
+                 <button id="voice-command-btn" class="w-full flex items-center justify-center md:justify-start p-3 rounded-lg hover:bg-gray-800 text-gray-400"><i data-lucide="mic" class="h-6 w-6 sidebar-icon"></i><span class="ml-4 hidden md:block">Voice Command</span></button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 md:p-10 overflow-y-auto bg-gray-900/50">
+            
+            <!-- PAGE: Dashboard -->
+            <section id="page-dashboard" class="page active">
+                <div class="flex justify-between items-center mb-8">
+                    <h1 class="text-3xl font-bold text-white">Dashboard</h1>
+                    <div class="flex space-x-4"><button id="send-money-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center transition-colors"><i data-lucide="arrow-up-right" class="h-5 w-5 mr-2"></i> Send Money</button><button class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center transition-colors"><i data-lucide="plus" class="h-5 w-5 mr-2"></i> Add Money</button></div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 space-y-8">
+                        <div class="bg-gray-800 p-6 rounded-2xl"><h2 class="text-sm font-medium text-gray-400 mb-2">Total Balance</h2><p id="balance-amount" class="text-5xl font-bold text-white"></p></div>
+                        <div class="bg-gray-800 p-6 rounded-2xl"><h3 class="text-lg font-semibold text-white mb-4">Recent Transactions</h3><div id="transaction-list" class="space-y-4"></div></div>
+                    </div>
+                    <div class="space-y-8">
+                        <div class="p-6 rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-800 text-white shadow-2xl flex flex-col justify-between h-56"><div><div class="flex justify-between items-start"><p class="font-semibold text-lg">Virtual Card</p><i data-lucide="wifi" class="h-6 w-6"></i></div><p class="font-mono text-xl tracking-wider mt-6">**** **** **** 1234</p></div><div class="flex justify-between items-end"><p class="font-medium">User</p><p class="font-mono text-lg">VISA</p></div></div>
+                        <div class="bg-gray-800 p-6 rounded-2xl"><h3 class="text-lg font-semibold text-white mb-4">Cashback Earned</h3><p id="cashback-balance" class="text-3xl font-bold text-green-400"></p></div>
+                        <div class="bg-gray-800 p-6 rounded-2xl"><h3 class="text-lg font-semibold text-white mb-4">Card Controls</h3><div class="flex items-center justify-between"><p>Freeze Card</p><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" value="" class="sr-only peer"><div class="w-11 h-6 bg-gray-600 rounded-full peer peer-focus:ring-4 peer-focus:ring-blue-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div></label></div></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: Analytics -->
+            <section id="page-analytics" class="page"><h1 class="text-3xl font-bold text-white mb-8">Spending Analytics</h1><div class="grid grid-cols-1 lg:grid-cols-2 gap-8"><div class="bg-gray-800 p-6 rounded-2xl"><h3 class="text-lg font-semibold text-white mb-4">Spending by Category</h3><div class="chart-container"><canvas id="spending-chart"></canvas></div></div><div class="bg-gray-800 p-6 rounded-2xl"><h3 class="text-lg font-semibold text-white mb-4">Income vs Expense</h3><div class="chart-container"><canvas id="flow-chart"></canvas></div></div></div></section>
+            
+            <!-- PAGE: Savings -->
+            <section id="page-savings" class="page">
+                <div class="flex justify-between items-center mb-8">
+                    <h1 class="text-3xl font-bold text-white">Savings Goals</h1>
+                    <button id="create-goal-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center transition-colors"><i data-lucide="plus" class="h-5 w-5 mr-2"></i> Create Goal</button>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-2xl mb-8">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-lg font-semibold text-white">Automated Round-Ups</h3>
+                            <p class="text-sm text-gray-400">Automatically save your spare change with every transaction.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                           <input type="checkbox" id="round-ups-toggle" class="sr-only peer">
+                           <div class="w-11 h-6 bg-gray-600 rounded-full peer peer-focus:ring-4 peer-focus:ring-blue-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                       </label>
+                    </div>
+                </div>
+                <div id="savings-goals-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+            </section>
+
+            <!-- PAGE: Crypto -->
+            <section id="page-crypto" class="page"><h1 class="text-3xl font-bold text-white mb-8">Crypto Portfolio</h1><div id="crypto-container" class="grid grid-cols-1 md:grid-cols-2 gap-8"></div></section>
+
+            <!-- PAGE: Budgeting -->
+            <section id="page-budgeting" class="page"><div class="flex justify-between items-center mb-8"><h1 class="text-3xl font-bold text-white">Monthly Budgets</h1><button id="create-budget-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center transition-colors"><i data-lucide="plus" class="h-5 w-5 mr-2"></i> New Budget</button></div><div id="budgets-container" class="space-y-6"></div></section>
+
+            <!-- PAGE: Rewards -->
+            <section id="page-rewards" class="page"><h1 class="text-3xl font-bold text-white mb-8">Rewards & Cashback</h1><div class="bg-gray-800 p-8 rounded-2xl text-center mb-8"><p class="text-lg text-gray-400">Total Cashback Earned</p><p id="rewards-cashback-total" class="text-5xl font-bold text-green-400"></p></div><div class="bg-gray-800 p-6 rounded-2xl"><h3 class="text-lg font-semibold text-white mb-4">Cashback History</h3><div id="rewards-history-list" class="space-y-4"></div></div></section>
+            
+            <!-- PAGE: AI Credit Score -->
+            <section id="page-ai-score" class="page"><h1 class="text-3xl font-bold text-white mb-8">AI Financial Health Check</h1><div id="ai-score-initial" class="text-center bg-gray-800 p-8 rounded-2xl"><h2 class="text-2xl font-bold mb-4">Get Your Real-Time Financial Score</h2><p class="text-gray-400 mb-6">Our AI analyzes your spending habits, income, and savings to provide a dynamic score of your financial health.</p><button id="analyze-score-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Analyze My Financial Health</button></div><div id="ai-score-loading" class="text-center bg-gray-800 p-8 rounded-2xl hidden"><div class="spinner mx-auto mb-4"></div><p class="text-gray-400">Analyzing your financial data...</p></div><div id="ai-score-result" class="hidden"></div></section>
+        </main>
+    </div>
+
+    <!-- MODALS -->
+    <div id="send-money-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-backdrop absolute inset-0"></div><div class="relative bg-gray-800 w-full max-w-md m-4 p-8 rounded-2xl shadow-lg"><h2 class="text-2xl font-bold mb-6">Send Money</h2><form id="send-money-form"><div class="mb-4"><label for="recipient" class="block text-sm font-medium text-gray-400 mb-2">Recipient</label><input type="text" id="recipient" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., Jane Doe" required></div><div class="mb-6"><label for="amount" class="block text-sm font-medium text-gray-400 mb-2">Amount</label><input type="number" id="amount" step="0.01" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="0.00" required></div><div class="flex justify-end space-x-4"><button type="button" class="modal-cancel bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-6 rounded-lg transition-colors">Cancel</button><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors">Send</button></div></form></div></div>
+    <div id="voice-command-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-backdrop absolute inset-0"></div><div class="relative bg-gray-800 w-full max-w-md m-4 p-8 rounded-2xl shadow-lg"><h2 class="text-2xl font-bold mb-6">Voice Command</h2><p class="text-gray-400 mb-4">Type a command to simulate voice banking.</p><input type="text" id="voice-input" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., 'show my balance'"><div class="flex justify-end space-x-4 mt-6"><button type="button" class="modal-cancel bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-6 rounded-lg transition-colors">Close</button></div></div></div>
+    <div id="create-goal-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-backdrop absolute inset-0"></div><div class="relative bg-gray-800 w-full max-w-md m-4 p-8 rounded-2xl shadow-lg"><h2 class="text-2xl font-bold mb-6">Create New Savings Goal</h2><form id="create-goal-form"><div class="mb-4"><label for="goal-name" class="block text-sm font-medium text-gray-400 mb-2">Goal Name</label><input type="text" id="goal-name" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., New Laptop" required></div><div class="mb-6"><label for="goal-amount" class="block text-sm font-medium text-gray-400 mb-2">Target Amount</label><input type="number" id="goal-amount" step="0.01" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="1500.00" required></div><div class="flex justify-end space-x-4"><button type="button" class="modal-cancel bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-6 rounded-lg transition-colors">Cancel</button><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors">Create</button></div></form></div></div>
+    <div id="add-to-goal-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-backdrop absolute inset-0"></div><div class="relative bg-gray-800 w-full max-w-md m-4 p-8 rounded-2xl shadow-lg"><h2 class="text-2xl font-bold mb-6">Add to Savings Goal</h2><p id="add-to-goal-title" class="text-gray-400 mb-4"></p><form id="add-to-goal-form"><input type="hidden" id="add-to-goal-id"><div class="mb-6"><label for="add-to-goal-amount" class="block text-sm font-medium text-gray-400 mb-2">Amount</label><input type="number" id="add-to-goal-amount" step="0.01" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="50.00" required></div><div class="flex justify-end space-x-4"><button type="button" class="modal-cancel bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-6 rounded-lg transition-colors">Cancel</button><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors">Add</button></div></form></div></div>
+    <div id="crypto-trade-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-backdrop absolute inset-0"></div><div class="relative bg-gray-800 w-full max-w-md m-4 p-8 rounded-2xl shadow-lg"><h2 id="crypto-trade-title" class="text-2xl font-bold mb-6">Trade Crypto</h2><form id="crypto-trade-form"><input type="hidden" id="crypto-id"><input type="hidden" id="trade-type"><div class="mb-6"><label for="crypto-amount" class="block text-sm font-medium text-gray-400 mb-2">Amount (USD)</label><input type="number" id="crypto-amount" step="0.01" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="100.00" required></div><div class="flex justify-end space-x-4"><button type="button" class="modal-cancel bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-6 rounded-lg transition-colors">Cancel</button><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors">Confirm</button></div></form></div></div>
+    <div id="create-budget-modal" class="fixed inset-0 z-50 items-center justify-center hidden"><div class="modal-backdrop absolute inset-0"></div><div class="relative bg-gray-800 w-full max-w-md m-4 p-8 rounded-2xl shadow-lg"><h2 class="text-2xl font-bold mb-6">Create New Budget</h2><form id="create-budget-form"><div class="mb-4"><label for="budget-category" class="block text-sm font-medium text-gray-400 mb-2">Category</label><select id="budget-category" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select></div><div class="mb-6"><label for="budget-amount" class="block text-sm font-medium text-gray-400 mb-2">Monthly Limit</label><input type="number" id="budget-amount" step="0.01" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="500.00" required></div><div class="flex justify-end space-x-4"><button type="button" class="modal-cancel bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-6 rounded-lg transition-colors">Cancel</button><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors">Create</button></div></form></div></div>
+    
+    <!-- NOTIFICATION -->
+    <div id="notification" class="fixed top-5 right-5 bg-green-500 text-white py-2 px-4 rounded-lg shadow-lg transform translate-x-[150%] transition-transform duration-300">Notification message</div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // --- STATE MANAGEMENT ---
+    const state = {
+        balance: 5432.10,
+        transactions: [{ id: 'T4a1b2c3', to: 'Starbucks', category: 'Food', amount: 7.50, type: 'out' }, { id: 'T9d8e7f6', to: 'Amazon', category: 'Shopping', amount: 124.99, type: 'out' }, { id: 'T5g4h3i2', from: 'Acme Inc.', category: 'Salary', amount: 2500.00, type: 'in' }, { id: 'T1j9k8l7', to: 'Netflix', category: 'Entertainment', amount: 15.99, type: 'out' }, { id: 'T6m5n4o3', to: 'Uber', category: 'Transport', amount: 22.30, type: 'out' }, { id: 'T2p1q9r8', to: 'Whole Foods', category: 'Groceries', amount: 75.60, type: 'out' }, { id: 'T7s6t5u4', from: 'Freelance Gig', category: 'Income', amount: 500.00, type: 'in' }],
+        savingsGoals: [{ id: 1, name: 'New Laptop', current: 750, target: 1500, icon: 'laptop' }, { id: 2, name: 'Vacation', current: 300, target: 2000, icon: 'plane' }],
+        crypto: {
+            'BTC': { name: 'Bitcoin', holdings: 0.05, price: 65000 },
+            'ETH': { name: 'Ethereum', holdings: 1.5, price: 3500 }
+        },
+        budgets: [{ category: 'Food', limit: 400 }, { category: 'Shopping', limit: 500 }],
+        rewards: { cashbackBalance: 12.75, history: [{ for: 'Amazon', amount: 1.25 }, { for: 'Starbucks', amount: 0.08 }] },
+        settings: { automatedRoundupsEnabled: false },
+        charts: {}
+    };
+    
+    const categoryStyles = { 'Food': { icon: 'utensils-crossed', color: 'text-yellow-400' }, 'Shopping': { icon: 'shopping-bag', color: 'text-pink-400' }, 'Salary': { icon: 'briefcase', color: 'text-green-400' }, 'Entertainment': { icon: 'film', color: 'text-purple-400' }, 'Transport': { icon: 'car', color: 'text-blue-400' }, 'Groceries': { icon: 'shopping-cart', color: 'text-orange-400' }, 'Income': { icon: 'dollar-sign', color: 'text-green-400' }, 'Transfer': { icon: 'arrow-right-left', color: 'text-indigo-400' }, 'Savings': { icon: 'piggy-bank', color: 'text-rose-400' }, 'Crypto': { icon: 'bitcoin', color: 'text-amber-400' }, 'Cashback': { icon: 'gift', color: 'text-teal-400' }, 'Default': { icon: 'landmark', color: 'text-gray-400' } };
+
+    // --- UTILITY FUNCTIONS ---
+    const formatCurrency = (amount) => `$${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)}`;
+    const generateId = () => `T${Math.random().toString(36).substr(2, 8)}`;
+    const showNotification = (message, isSuccess = true) => { const notification = document.getElementById('notification'); notification.textContent = message; notification.classList.toggle('bg-green-500', isSuccess); notification.classList.toggle('bg-red-500', !isSuccess); notification.classList.remove('translate-x-[150%]'); setTimeout(() => { notification.classList.add('translate-x-[150%]'); }, 3000); };
+
+    // --- RENDER FUNCTIONS ---
+    const renderDashboard = () => { document.getElementById('balance-amount').textContent = formatCurrency(state.balance); document.getElementById('cashback-balance').textContent = formatCurrency(state.rewards.cashbackBalance); const listEl = document.getElementById('transaction-list'); if (!listEl) return; listEl.innerHTML = state.transactions.slice(0, 5).map(tx => { const isOutgoing = tx.type === 'out'; const amountSign = isOutgoing ? '-' : '+'; const title = isOutgoing ? tx.to : tx.from; const style = categoryStyles[tx.category] || categoryStyles['Default']; return `<div class="flex items-center justify-between p-2 rounded-lg hover:bg-gray-700/50"><div class="flex items-center"><div class="p-3 bg-gray-700 rounded-full mr-4"><i data-lucide="${style.icon}" class="h-5 w-5 ${style.color}"></i></div><div><p class="font-semibold text-white">${title}</p><p class="text-xs text-gray-400">${tx.category} · ${tx.id}</p></div></div><p class="font-semibold text-white">${amountSign}${formatCurrency(tx.amount)}</p></div>`; }).join(''); lucide.createIcons(); };
+    const renderAnalytics = () => { const spendingCtx = document.getElementById('spending-chart')?.getContext('2d'); if (spendingCtx) { const spendingData = state.transactions.filter(tx => tx.type === 'out').reduce((acc, tx) => { acc[tx.category] = (acc[tx.category] || 0) + tx.amount; return acc; }, {}); if(state.charts.spending) state.charts.spending.destroy(); state.charts.spending = new Chart(spendingCtx, { type: 'doughnut', data: { labels: Object.keys(spendingData), datasets: [{ data: Object.values(spendingData), backgroundColor: ['#3b82f6', '#ec4899', '#f97316', '#8b5cf6', '#facc15', '#10b981'], borderColor: '#1f2937', borderWidth: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#d1d5db' } } } } }); } const flowCtx = document.getElementById('flow-chart')?.getContext('2d'); if (flowCtx) { const income = state.transactions.filter(t => t.type === 'in').reduce((sum, t) => sum + t.amount, 0); const expense = state.transactions.filter(t => t.type === 'out').reduce((sum, t) => sum + t.amount, 0); if(state.charts.flow) state.charts.flow.destroy(); state.charts.flow = new Chart(flowCtx, { type: 'bar', data: { labels: ['Total Flow'], datasets: [{ label: 'Income', data: [income], backgroundColor: '#10b981' }, { label: 'Expense', data: [expense], backgroundColor: '#ef4444' }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { color: '#d1d5db' }, grid: { color: '#374151' } }, x: { ticks: { color: '#d1d5db' }, grid: { color: '#374151' } } }, plugins: { legend: { labels: { color: '#d1d5db' } } } } }); } };
+    const renderSavingsGoals = () => { document.getElementById('round-ups-toggle').checked = state.settings.automatedRoundupsEnabled; const container = document.getElementById('savings-goals-container'); if(!container) return; container.innerHTML = state.savingsGoals.map(goal => { const progress = Math.min((goal.current / goal.target) * 100, 100); return `<div class="bg-gray-800 p-6 rounded-2xl flex flex-col"><div class="flex items-center mb-4"><i data-lucide="${goal.icon || 'star'}" class="h-6 w-6 text-blue-400 mr-3"></i><h3 class="text-lg font-semibold text-white">${goal.name}</h3></div><div class="flex-grow"><p class="text-2xl font-bold">${formatCurrency(goal.current)} <span class="text-base font-normal text-gray-400">of ${formatCurrency(goal.target)}</span></p><div class="w-full bg-gray-700 rounded-full h-2.5 my-3"><div class="bg-blue-600 h-2.5 rounded-full" style="width: ${progress}%"></div></div></div><button data-goal-id="${goal.id}" class="add-to-goal-btn w-full mt-4 bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">Add Money</button></div>`; }).join(''); lucide.createIcons(); document.querySelectorAll('.add-to-goal-btn').forEach(btn => btn.addEventListener('click', () => { const goalId = parseInt(btn.dataset.goalId); const goal = state.savingsGoals.find(g => g.id === goalId); document.getElementById('add-to-goal-title').textContent = `For "${goal.name}"`; document.getElementById('add-to-goal-id').value = goalId; openModal(document.getElementById('add-to-goal-modal')); })); };
+    const renderCrypto = () => { const container = document.getElementById('crypto-container'); if(!container) return; container.innerHTML = Object.keys(state.crypto).map(key => { const coin = state.crypto[key]; const value = coin.holdings * coin.price; return `<div class="bg-gray-800 p-6 rounded-2xl"><div class="flex justify-between items-start mb-4"><div><h3 class="text-xl font-bold text-white">${coin.name} (${key})</h3><p class="text-gray-400">${coin.holdings.toFixed(6)} ${key}</p></div><p class="text-2xl font-semibold text-white">${formatCurrency(value)}</p></div><div class="flex space-x-4"><button data-crypto-id="${key}" data-trade-type="buy" class="crypto-trade-btn flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">Buy</button><button data-crypto-id="${key}" data-trade-type="sell" class="crypto-trade-btn flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">Sell</button></div></div>` }).join(''); document.querySelectorAll('.crypto-trade-btn').forEach(btn => btn.addEventListener('click', () => { const cryptoId = btn.dataset.cryptoId; const tradeType = btn.dataset.tradeType; document.getElementById('crypto-trade-title').textContent = `${tradeType.charAt(0).toUpperCase() + tradeType.slice(1)} ${state.crypto[cryptoId].name}`; document.getElementById('crypto-id').value = cryptoId; document.getElementById('trade-type').value = tradeType; openModal(document.getElementById('crypto-trade-modal')); }));};
+    const renderBudgeting = () => { const container = document.getElementById('budgets-container'); if(!container) return; container.innerHTML = state.budgets.length ? state.budgets.map(budget => { const spent = state.transactions.filter(t => t.category === budget.category && t.type === 'out').reduce((sum, t) => sum + t.amount, 0); const progress = Math.min((spent / budget.limit) * 100, 100); const progressColor = progress > 90 ? 'bg-red-500' : progress > 70 ? 'bg-yellow-500' : 'bg-green-500'; return `<div class="bg-gray-800 p-6 rounded-2xl"><div class="flex justify-between items-center mb-2"><h3 class="font-semibold text-white">${budget.category}</h3><p class="text-gray-400">${formatCurrency(spent)} / ${formatCurrency(budget.limit)}</p></div><div class="w-full bg-gray-700 rounded-full h-2.5"><div class="${progressColor} h-2.5 rounded-full" style="width: ${progress}%"></div></div></div>`; }).join('') : `<p class="text-center text-gray-400">No budgets created yet.</p>`; };
+    const renderRewards = () => { document.getElementById('rewards-cashback-total').textContent = formatCurrency(state.rewards.cashbackBalance); const listEl = document.getElementById('rewards-history-list'); if(!listEl) return; listEl.innerHTML = state.rewards.history.length ? state.rewards.history.map(item => `<div class="flex items-center justify-between p-2 rounded-lg"><div class="flex items-center"><div class="p-3 bg-gray-700 rounded-full mr-4"><i data-lucide="gift" class="h-5 w-5 text-teal-400"></i></div><div><p class="font-semibold text-white">Cashback from ${item.for}</p></div></div><p class="font-semibold text-green-400">+${formatCurrency(item.amount)}</p></div>`).join('') : `<p class="text-center text-gray-400">No cashback earned yet.</p>`; lucide.createIcons(); };
+    const renderAiScoreResult = (score) => { const riskLevel = score > 750 ? 'Low' : score > 600 ? 'Medium' : 'High'; const riskColor = score > 750 ? 'text-green-400' : score > 600 ? 'text-yellow-400' : 'text-red-400'; const radius = 60; const circumference = 2 * Math.PI * radius; const offset = circumference - (score / 1000 * circumference); const resultEl = document.getElementById('ai-score-result'); resultEl.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-3 gap-8"><div class="lg:col-span-1 bg-gray-800 p-8 rounded-2xl flex flex-col items-center justify-center"><div class="relative w-40 h-40"><svg class="w-full h-full" viewBox="0 0 140 140"><circle class="text-gray-700" stroke-width="10" stroke="currentColor" fill="transparent" r="${radius}" cx="70" cy="70"/><circle class="progress-ring__circle ${riskColor}" stroke-width="10" stroke="currentColor" fill="transparent" r="${radius}" cx="70" cy="70" stroke-dasharray="${circumference} ${circumference}" stroke-dashoffset="${offset}" /></svg><span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-4xl font-bold">${score}</span></div><p class="mt-4 text-xl font-semibold">Risk Level: <span class="${riskColor}">${riskLevel}</span></p></div><div class="lg:col-span-2 bg-gray-800 p-8 rounded-2xl"><h3 class="text-xl font-bold mb-4">Analysis Breakdown</h3><div class="space-y-4"><div><h4 class="font-semibold text-green-400 mb-2">Positive Factors</h4><ul class="list-disc list-inside text-gray-300 space-y-1">${['Consistent income stream', 'On-time bill payments simulation', 'Healthy savings-to-spending ratio'].map(f => `<li>${f}</li>`).join('')}</ul></div><div><h4 class="font-semibold text-red-400 mb-2">Areas for Improvement</h4><ul class="list-disc list-inside text-gray-300 space-y-1">${['High spending in "Shopping"', 'Low emergency fund buffer'].map(f => `<li>${f}</li>`).join('')}</ul></div></div></div></div>`; resultEl.classList.remove('hidden'); };
+    
+    // --- **FIXED** RENDER FUNCTION MAPPING ---
+    const renderFunctions = {
+        dashboard: renderDashboard,
+        analytics: renderAnalytics,
+        savings: renderSavingsGoals,
+        crypto: renderCrypto,
+        budgeting: renderBudgeting,
+        rewards: renderRewards
+    };
+
+    const renderAll = () => {
+        const activePage = document.querySelector('.page.active')?.id.split('-')[1];
+        if (activePage && renderFunctions[activePage]) {
+            renderFunctions[activePage]();
+        }
+        renderDashboard(); // Always keep dashboard data fresh
+    };
+
+    // --- NAVIGATION ---
+    const navLinks = document.querySelectorAll('.nav-link'); const pages = document.querySelectorAll('.page'); const switchPage = (pageId) => { pages.forEach(p => p.classList.remove('active')); navLinks.forEach(l => { l.classList.remove('bg-gray-800', 'text-white'); l.classList.add('text-gray-400'); }); const newPage = document.getElementById(`page-${pageId}`); if(newPage) newPage.classList.add('active'); const newLink = document.querySelector(`.nav-link[data-page="${pageId}"]`); if(newLink) { newLink.classList.add('bg-gray-800', 'text-white'); newLink.classList.remove('text-gray-400');} 
+        // **FIXED** Call the correct render function from our map
+        const renderFunc = renderFunctions[pageId];
+        if (typeof renderFunc === 'function') {
+            renderFunc();
+        }
+    };
+    navLinks.forEach(link => link.addEventListener('click', (e) => { e.preventDefault(); switchPage(link.dataset.page); }));
+
+    // --- MODAL HANDLING ---
+    const modals = document.querySelectorAll('.fixed.inset-0'); const openModal = (modal) => modal.classList.replace('hidden', 'flex'); const closeModal = (modal) => modal.classList.replace('flex', 'hidden'); document.getElementById('send-money-btn').addEventListener('click', () => openModal(document.getElementById('send-money-modal'))); document.getElementById('voice-command-btn').addEventListener('click', () => openModal(document.getElementById('voice-command-modal'))); document.getElementById('create-goal-btn').addEventListener('click', () => openModal(document.getElementById('create-goal-modal'))); document.getElementById('create-budget-btn').addEventListener('click', () => { const categorySelect = document.getElementById('budget-category'); const existingBudgetCategories = state.budgets.map(b => b.category); categorySelect.innerHTML = Object.keys(categoryStyles).filter(c => !['Salary', 'Income', 'Transfer', 'Savings', 'Crypto', 'Cashback', 'Default'].includes(c) && !existingBudgetCategories.includes(c)).map(c => `<option value="${c}">${c}</option>`).join(''); openModal(document.getElementById('create-budget-modal')); }); modals.forEach(modal => { modal.querySelector('.modal-backdrop')?.addEventListener('click', () => closeModal(modal)); modal.querySelector('.modal-cancel')?.addEventListener('click', () => closeModal(modal)); });
+
+    // --- EVENT LISTENERS & FUNCTIONALITY ---
+    // Send Money
+    document.getElementById('send-money-form').addEventListener('submit', (e) => { e.preventDefault(); const recipient = e.target.elements.recipient.value; const amount = parseFloat(e.target.elements.amount.value); if (!recipient || !amount || amount <= 0) return showNotification('Invalid input', false); if (amount > state.balance) return showNotification('Insufficient funds', false); state.balance -= amount; state.transactions.unshift({ id: generateId(), to: recipient, category: 'Transfer', amount, type: 'out' }); const partnerMerchants = ['Starbucks', 'Amazon', 'Netflix', 'Uber']; if (partnerMerchants.map(p => p.toLowerCase()).includes(recipient.toLowerCase())) { const cashback = amount * 0.01; state.rewards.cashbackBalance += cashback; state.rewards.history.unshift({ for: recipient, amount: cashback }); showNotification(`You earned ${formatCurrency(cashback)} cashback!`); } if (state.settings.automatedRoundupsEnabled && state.savingsGoals.length > 0) { const roundup = Math.ceil(amount) - amount; if (roundup > 0 && state.balance >= roundup) { state.balance -= roundup; state.savingsGoals[0].current += roundup; state.transactions.unshift({ id: generateId(), to: `Round-up to ${state.savingsGoals[0].name}`, category: 'Savings', amount: roundup, type: 'out' }); showNotification(`Saved ${formatCurrency(roundup)} to your goal!`); }} renderAll(); closeModal(document.getElementById('send-money-modal')); e.target.reset(); showNotification(`Sent ${formatCurrency(amount)} to ${recipient}`); });
+    // Voice Command
+    document.getElementById('voice-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') { const command = e.target.value.toLowerCase().trim(); const pageMap = { dashboard: 'dashboard', analytics: 'analytics', spending: 'analytics', savings: 'savings', crypto: 'crypto', budgeting: 'budgeting', rewards: 'rewards', credit: 'ai-score', score: 'ai-score' }; const pageKey = Object.keys(pageMap).find(key => command.includes(key)); if (command.includes('balance')) { showNotification(`Your balance is ${formatCurrency(state.balance)}`); } else if (pageKey) { switchPage(pageMap[pageKey]); } else { showNotification('Command not recognized.', false); return; } closeModal(document.getElementById('voice-command-modal')); e.target.value = ''; } });
+    // Savings Goals
+    document.getElementById('create-goal-form').addEventListener('submit', (e) => { e.preventDefault(); const name = e.target.elements['goal-name'].value; const target = parseFloat(e.target.elements['goal-amount'].value); if (!name || !target || target <= 0) return showNotification('Invalid goal details', false); state.savingsGoals.push({ id: Date.now(), name, current: 0, target, icon: 'star' }); renderSavingsGoals(); closeModal(document.getElementById('create-goal-modal')); e.target.reset(); showNotification('New savings goal created!'); });
+    document.getElementById('add-to-goal-form').addEventListener('submit', (e) => { e.preventDefault(); const goalId = parseInt(e.target.elements['add-to-goal-id'].value); const amount = parseFloat(e.target.elements['add-to-goal-amount'].value); if (!amount || amount <= 0) return showNotification('Invalid amount', false); if (amount > state.balance) return showNotification('Insufficient funds', false); const goal = state.savingsGoals.find(g => g.id === goalId); if(goal) { state.balance -= amount; goal.current += amount; state.transactions.unshift({ id: generateId(), to: `Goal: ${goal.name}`, category: 'Savings', amount, type: 'out' }); renderAll(); closeModal(document.getElementById('add-to-goal-modal')); e.target.reset(); showNotification(`Added ${formatCurrency(amount)} to "${goal.name}"`); } });
+    document.getElementById('round-ups-toggle').addEventListener('change', (e) => { state.settings.automatedRoundupsEnabled = e.target.checked; showNotification(`Automated round-ups ${e.target.checked ? 'enabled' : 'disabled'}.`); });
+    // AI Score
+    document.getElementById('analyze-score-btn').addEventListener('click', () => { document.getElementById('ai-score-initial').classList.add('hidden'); document.getElementById('ai-score-loading').classList.remove('hidden'); setTimeout(() => { const score = Math.floor(Math.random() * (850 - 650 + 1)) + 650; document.getElementById('ai-score-loading').classList.add('hidden'); renderAiScoreResult(score); }, 2500); });
+    // Crypto
+    document.getElementById('crypto-trade-form').addEventListener('submit', (e) => { e.preventDefault(); const cryptoId = e.target.elements['crypto-id'].value; const tradeType = e.target.elements['trade-type'].value; const amountUSD = parseFloat(e.target.elements['crypto-amount'].value); const coin = state.crypto[cryptoId]; if (!amountUSD || amountUSD <= 0) return showNotification('Invalid amount', false); if (tradeType === 'buy') { if(amountUSD > state.balance) return showNotification('Insufficient funds', false); state.balance -= amountUSD; coin.holdings += amountUSD / coin.price; showNotification(`Successfully bought ${formatCurrency(amountUSD)} of ${coin.name}`); } else { const valueOwned = coin.holdings * coin.price; if(amountUSD > valueOwned) return showNotification(`You can only sell up to ${formatCurrency(valueOwned)}`, false); state.balance += amountUSD; coin.holdings -= amountUSD / coin.price; showNotification(`Successfully sold ${formatCurrency(amountUSD)} of ${coin.name}`); } state.transactions.unshift({ id: generateId(), to: `${tradeType.charAt(0).toUpperCase() + tradeType.slice(1)} ${coin.name}`, category: 'Crypto', amount: amountUSD, type: 'out' }); renderAll(); closeModal(document.getElementById('crypto-trade-modal')); e.target.reset(); });
+    // Budgeting
+    document.getElementById('create-budget-form').addEventListener('submit', (e) => { e.preventDefault(); const category = e.target.elements['budget-category'].value; const limit = parseFloat(e.target.elements['budget-amount'].value); if(!category || !limit || limit <= 0) return showNotification('Invalid budget details', false); state.budgets.push({ category, limit }); renderBudgeting(); closeModal(document.getElementById('create-budget-modal')); e.target.reset(); showNotification(`Budget for ${category} created!`); });
+
+    // --- INITIALIZATION ---
+    const init = () => { switchPage('dashboard'); lucide.createIcons(); };
+    init();
+});
+</script>
+
+</body>
+</html>
